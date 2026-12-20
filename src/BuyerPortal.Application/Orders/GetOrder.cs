@@ -4,19 +4,29 @@ namespace BuyerPortal.Application.Orders;
 
 public sealed class GetOrder(IOrderReader orderReader)
 {
-    public async Task<OrderDetails?> ExecuteAsync(string orderNumber, CancellationToken cancellationToken = default)
+    public Task<OrderDetails?> ExecuteAsync(string orderNumber, CancellationToken cancellationToken = default) =>
+        ExecuteAsync(orderNumber, OrderScenario.Current, cancellationToken);
+
+    public async Task<OrderDetails?> ExecuteAsync(
+        string orderNumber,
+        OrderScenario scenario,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(orderNumber);
+        if (!Enum.IsDefined(scenario))
+            throw new ArgumentOutOfRangeException(nameof(scenario));
+
         cancellationToken.ThrowIfCancellationRequested();
         var requestedNumber = orderNumber.Trim();
         var snapshot = await orderReader.FindAsync(requestedNumber, cancellationToken);
         if (snapshot is null)
             return null;
 
-        var (order, invoice) = snapshot;
-        if (order.Number != requestedNumber || (invoice is not null && invoice.OrderNumber != order.Number))
+        if (snapshot.Order.Number != requestedNumber ||
+            (snapshot.Invoice is { } document && document.OrderNumber != requestedNumber))
             throw new InvalidOperationException("The order or invoice does not match the requested number.");
 
+        var (order, invoice) = DemoOrder.Create(snapshot, scenario);
         var payer = order.Payer;
         return new OrderDetails(
             order.Number,
