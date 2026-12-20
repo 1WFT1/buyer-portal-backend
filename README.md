@@ -1,5 +1,9 @@
 # Кабинет покупателя · Backend
 
+[Открыть демо на Render](https://potok-buyer-portal.onrender.com/) · [Скачать учебный счёт](https://potok-buyer-portal.onrender.com/api/orders/853933/invoice)
+
+После простоя первый запуск может занять около минуты. Счёт учебный, оплачивать его не нужно.
+
 Кабинет показывает заявку, предложения поставщиков и учебный PDF. [Клиент Angular](https://github.com/1WFT1/buyer-portal-frontend) разрабатывается отдельно.
 
 ## Учебная заявка № 853933
