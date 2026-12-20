@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: potok-buyer-portal
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /api/orders/853933
+    envVars:
+      - key: RenderPostgres__Host
+        fromDatabase:
+          name: potok-buyer-db
+          property: host
+      - key: RenderPostgres__Database
+        fromDatabase:
+          name: potok-buyer-db
+          property: database
+      - key: RenderPostgres__Username
+        fromDatabase:
+          name: potok-buyer-db
+          property: user
+      - key: RenderPostgres__Password
+        fromDatabase:
+          name: potok-buyer-db
+          property: password
+
+databases:
+  - name: potok-buyer-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: []

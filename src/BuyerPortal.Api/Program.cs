@@ -6,7 +6,7 @@ using BuyerPortal.Application.Orders;
 using BuyerPortal.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddPortalStorage(builder.Configuration.GetConnectionString("Portal"),
+builder.Services.AddPortalStorage(PortalConnection.Read(builder.Configuration),
     Path.Combine(AppContext.BaseDirectory, "Materials"));
 builder.Services.AddApiErrors();
 builder.Services.AddScoped<GetOrder>();
@@ -17,6 +17,12 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 var app = builder.Build();
 await app.Services.InitializePortalStorageAsync(app.Lifetime.ApplicationStopping);
 app.UseApiErrors();
+if (Directory.Exists(app.Environment.WebRootPath))
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
 app.MapOrderEndpoints();
 app.Run();
 

@@ -1,0 +1,23 @@
+FROM node:24-alpine AS frontend
+WORKDIR /client
+RUN apk add --no-cache git
+ARG FRONTEND_REVISION=1b8eebbf9f0915c511f3f966e927608e5581ef43
+RUN git init --quiet . \
+    && git fetch --depth 1 https://github.com/1WFT1/buyer-portal-frontend.git "$FRONTEND_REVISION" \
+    && git checkout --quiet --detach FETCH_HEAD
+RUN npm ci && npm run build
+
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS backend
+WORKDIR /workspace
+COPY src/ src/
+COPY Materials/ Materials/
+RUN dotnet publish src/BuyerPortal.Api -p:RuntimeBuild=true -c Release -o /publish
+
+FROM mcr.microsoft.com/dotnet/aspnet:9.0
+WORKDIR /app
+COPY --from=backend /publish .
+COPY --from=frontend /client/dist/client/browser/ ./wwwroot/
+ENV ASPNETCORE_HTTP_PORTS=10000
+EXPOSE 10000
+USER app
+ENTRYPOINT ["dotnet", "BuyerPortal.Api.dll"]
