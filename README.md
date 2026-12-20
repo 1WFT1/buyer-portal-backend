@@ -35,7 +35,7 @@ stateDiagram-v2
 
 ## Проверка
 
-Для локального запуска тестов нужен .NET 9 SDK. Для запуска с PostgreSQL перейдите к разделу «Запуск в Docker».
+Для полного набора тестов нужны .NET 9 SDK и запущенный Docker с Linux-контейнерами. Testcontainers создаёт отдельную базу PostgreSQL 16 для тестов. При первом запуске Docker загружает недостающие образы. Для запуска только модульных тестов достаточно .NET SDK и команды `dotnet test tests/BuyerPortal.UnitTests`.
 
 ```sh
 git clone https://github.com/1WFT1/buyer-portal-backend.git
@@ -63,6 +63,22 @@ dotnet run --project src/BuyerPortal.Api --no-launch-profile --urls http://127.0
 | Paid | Предложение готово | Оплата смоделирована |
 
 Счёт учебный. Состояние Paid показывает независимость оплаты от этапа обработки.
+
+## Ошибки API
+
+[Маршруты заявок](src/BuyerPortal.Api/OrderEndpoints.cs) возвращают ошибки в формате `application/problem+json`. Поле `code` позволяет клиенту выбрать обработчик. Поля `title` и `detail` объясняют причину, а `traceId` связывает ответ с журналом сервера.
+
+| HTTP | Код | Когда возникает |
+| --- | --- | --- |
+| 400 | invalid_order_number, invalid_scenario | Пустой номер, управляющий символ, неизвестный или повторный сценарий |
+| 404 | order_not_found, invoice_not_found, route_not_found | Заявка, счёт или маршрут отсутствуют |
+| 405 | method_not_allowed | Метод запроса не поддерживается |
+| 500 | internal_error | Непредвиденная ошибка на сервере |
+| 503 | service_unavailable | Тайм-аут или временная ошибка базы данных |
+
+Проверить ошибку на запущенном через Compose приложении можно командой `curl -i 'http://127.0.0.1:8080/api/orders/853933?scenario=broken'`.
+
+[Интеграционные тесты](tests/BuyerPortal.IntegrationTests) отправляют HTTP-запросы через WebApplicationFactory. Они проверяют миграцию и повторный запуск с той же базой, выбор сценариев, сохранность данных, выдачу PDF и ошибки API. Для воспроизведения ответов 500 и 503 тестовый хост подменяет IOrderReader.
 
 ## Запуск в Docker
 
