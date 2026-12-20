@@ -117,3 +117,14 @@ docker compose exec -T db psql -U portal -d portal -c 'SELECT count(*) AS items,
 ```
 
 Для разработки миграций используйте dotnet-ef 9.0.10. При изменении модели создайте следующую миграцию командой `dotnet ef migrations add MigrationName --project src/BuyerPortal.Infrastructure`. Проверить соответствие модели снимку можно командой `dotnet ef migrations has-pending-model-changes --project src/BuyerPortal.Infrastructure`.
+
+### Публичный HTTPS на VPS
+
+На VPS с Docker Compose клонируйте оба репозитория и создайте .env по инструкции выше. Укажите в нём APP_DOMAIN с именем вашего домена. Направьте DNS-запись A на публичный IPv4 сервера. Если используете AAAA, направьте её на публичный IPv6 того же сервера. Для получения сертификата Caddy нужны доступные извне TCP-порты 80 и 443.
+
+```sh
+docker compose -f compose.yaml -f compose.https.yaml up -d --build --wait
+docker compose -f compose.yaml -f compose.https.yaml ps
+```
+
+Caddy выдаёт HTTPS-сертификат и перенаправляет HTTP на HTTPS. Контейнеры API и PostgreSQL доступны внутри сети Compose. После запуска откройте домен без авторизации, переключите несколько сценариев и скачайте счёт. В исходном состоянии ожидаются 9 из 10 подобранных позиций и сумма 131 786 ₽.
