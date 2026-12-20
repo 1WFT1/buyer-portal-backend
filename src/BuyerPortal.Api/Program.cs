@@ -5,15 +5,15 @@ using BuyerPortal.Application.Orders;
 using BuyerPortal.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
-var catalog = new TrainingCatalog(Path.Combine(AppContext.BaseDirectory, "Materials"));
-builder.Services.AddSingleton<IOrderReader>(catalog);
-builder.Services.AddSingleton<IInvoiceStore>(catalog);
+builder.Services.AddPortalStorage(builder.Configuration.GetConnectionString("Portal"),
+    Path.Combine(AppContext.BaseDirectory, "Materials"));
 builder.Services.AddScoped<GetOrder>();
 builder.Services.AddScoped<DownloadInvoice>();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
 var app = builder.Build();
+await app.Services.InitializePortalStorageAsync(app.Lifetime.ApplicationStopping);
 var orders = app.MapGroup("/api/orders/{orderNumber}");
 orders.MapGet("", async (string orderNumber, OrderScenario? scenario, GetOrder query, CancellationToken cancellationToken) =>
 {

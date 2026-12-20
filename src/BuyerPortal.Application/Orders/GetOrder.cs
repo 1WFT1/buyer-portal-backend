@@ -52,8 +52,3 @@ public sealed class GetOrder(IOrderReader orderReader)
         item.LineTotal?.InRubles(),
         item.Offer?.ShippingEta);
 }
-
-internal static class MoneyExtensions
-{
-    public static decimal InRubles(this Money amount) => amount.Kopecks / 100m;
-}

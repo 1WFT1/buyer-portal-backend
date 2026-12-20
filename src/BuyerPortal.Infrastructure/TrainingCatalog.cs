@@ -18,6 +18,8 @@ public sealed class TrainingCatalog : IOrderReader, IInvoiceStore
         invoicePath = Path.Combine(directory, Path.GetFileName(source.Invoice.Filename));
     }
 
+    internal string OrderNumber => source.Number;
+
     public Task<OrderSnapshot?> FindAsync(string orderNumber, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

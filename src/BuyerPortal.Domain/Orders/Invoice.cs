@@ -29,6 +29,26 @@ public sealed class Invoice
         Amount = amount;
     }
 
+    private Invoice(string number, string orderNumber, Money amount)
+    {
+        Number = number;
+        OrderNumber = orderNumber;
+        Amount = amount;
+    }
+
+    public static Invoice Restore(string number, string orderNumber, Money amount, Money paid)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(number);
+        ArgumentException.ThrowIfNullOrWhiteSpace(orderNumber);
+        ArgumentOutOfRangeException.ThrowIfZero(amount.Kopecks);
+
+        var invoice = new Invoice(number, orderNumber, amount);
+        if (paid.Kopecks > 0)
+            invoice.RecordPayment(paid);
+
+        return invoice;
+    }
+
     public void RecordPayment(Money payment)
     {
         if (payment.Kopecks == 0 || payment.Kopecks > Amount.Kopecks - Paid.Kopecks)

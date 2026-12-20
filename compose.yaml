@@ -9,13 +9,19 @@ services:
     restart: unless-stopped
   api:
     build: .
+    environment:
+      ConnectionStrings__Portal: Host=db;Database=portal;Username=portal
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
   db:
-    profiles: [postgres]
+
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: portal
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - orders:/var/lib/postgresql/data
     healthcheck:
