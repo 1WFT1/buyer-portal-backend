@@ -35,7 +35,7 @@ stateDiagram-v2
 
 ## Проверка
 
-Для локального запуска тестов нужен .NET 9 SDK.
+Для локального запуска тестов нужен .NET 9 SDK. Для запуска с PostgreSQL перейдите к разделу «Запуск в Docker».
 
 ```sh
 git clone https://github.com/1WFT1/buyer-portal-backend.git
@@ -44,7 +44,7 @@ dotnet test BuyerPortal.sln
 dotnet run --project src/BuyerPortal.Api --no-launch-profile --urls http://127.0.0.1:5183
 ```
 
-Доменная библиотека использует только стандартную библиотеку .NET. Локальная версия работает с учебными файлами без авторизации. PostgreSQL запланирован для серверной версии. Для проектирования, разработки и тестирования использован OpenAI Codex.
+Доменная библиотека использует только стандартную библиотеку .NET. Локальная версия работает с учебными файлами без авторизации. В Docker Compose используется PostgreSQL 16. Для локального запуска через dotnet без ConnectionStrings__Portal доступен режим чтения файлов. Для проектирования, разработки и тестирования использован OpenAI Codex.
 
 ## Прикладные сценарии
 
@@ -66,13 +66,38 @@ dotnet run --project src/BuyerPortal.Api --no-launch-profile --urls http://127.0
 
 ## Запуск в Docker
 
-Клонируйте оба репозитория в соседние каталоги. В корне buyer-portal-backend выполните команды ниже.
+В Linux с Docker Compose и OpenSSL выполните команды в новом каталоге. При первом запуске создайте файл .env со случайным паролем. Сохраните его для повторных запусков с тем же томом.
 
 ```sh
-git clone https://github.com/1WFT1/buyer-portal-frontend.git ../buyer-portal-frontend
-docker compose up -d --build
+git clone https://github.com/1WFT1/buyer-portal-backend.git
+git clone https://github.com/1WFT1/buyer-portal-frontend.git
+cd buyer-portal-backend
+umask 077
+test -f .env || printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env
+docker compose up -d --build --wait
+docker compose ps
 ```
 
-[Кабинет](http://127.0.0.1:8080/) доступен на локальном порту 8080. Для другого расположения клиента укажите FRONTEND_PATH в файле .env. Для другого порта задайте WEB_PORT. Контейнер Nginx раздаёт сборку Angular и передаёт запросы /api внутреннему сервису ASP.NET Core. Для публикации на Linux направьте HTTPS-прокси домена на этот локальный порт.
+В PowerShell 7 можно создать .env перед запуском Compose такой командой.
 
-Профиль postgres резервирует отдельный контейнер базы для следующего этапа и требует POSTGRES_PASSWORD. Учебная версия читает JSON и PDF из образа API.
+```powershell
+if (!(Test-Path .env)) {
+    Set-Content .env ('POSTGRES_PASSWORD=' + [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(24)))
+}
+```
+
+[Кабинет](http://127.0.0.1:8080/) и [API](http://127.0.0.1:8080/api/orders/853933) доступны через Nginx. WEB_PORT в .env меняет порт, FRONTEND_PATH задаёт путь к каталогу клиента. Для публикации на Linux направьте HTTPS-прокси домена на этот локальный порт. PostgreSQL доступен внутри сети Compose, данные сохраняются в томе orders.
+
+## Infrastructure и миграции
+
+[PortalStorage](src/BuyerPortal.Infrastructure/PortalStorage.cs) связывает интерфейсы Application с реализациями EF Core через Npgsql. После проверки готовности PostgreSQL API вызывает MigrateAsync до начала обработки запросов. [InitialPortal](src/BuyerPortal.Infrastructure/Migrations) создаёт таблицы buyers, orders, order_items, supplier_offers и invoices. Номер строки уникален в пределах заявки. Отсутствие предложения сохраняет цену неопределённой.
+
+[TrainingSeed](src/BuyerPortal.Infrastructure/TrainingSeed.cs) под блокировкой миграций проверяет номер заявки и за один SaveChangesAsync записывает покупателя, заявку, позиции, предложения и PDF. Повторный запуск пропускает существующую заявку. Цены хранятся в рублях с точностью numeric(18,2). PDF хранится в bytea и читается отдельным запросом при скачивании.
+
+Проверка данных после запуска и повторного старта API должна показать 10 строк, 9 предложений и сумму 131786.00.
+
+```sh
+docker compose exec -T db psql -U portal -d portal -c 'SELECT count(*) AS items, count(unit_price) AS matched, sum(quantity * unit_price) AS total FROM order_items LEFT JOIN supplier_offers USING (order_number, line_number);'
+```
+
+Для разработки миграций используйте dotnet-ef 9.0.10. При изменении модели создайте следующую миграцию командой `dotnet ef migrations add MigrationName --project src/BuyerPortal.Infrastructure`. Проверить соответствие модели снимку можно командой `dotnet ef migrations has-pending-model-changes --project src/BuyerPortal.Infrastructure`.
