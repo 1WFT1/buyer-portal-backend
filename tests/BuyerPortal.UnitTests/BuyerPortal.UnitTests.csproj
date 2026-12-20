@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <EmbeddedResource Include="../../Materials/order.json" LogicalName="order.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,3 +24,4 @@
   </ItemGroup>
 
 </Project>
+
