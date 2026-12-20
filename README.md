@@ -63,3 +63,16 @@ dotnet run --project src/BuyerPortal.Api --no-launch-profile --urls http://127.0
 | Paid | Предложение готово | Оплата смоделирована |
 
 Счёт учебный. Состояние Paid показывает независимость оплаты от этапа обработки.
+
+## Запуск в Docker
+
+Клонируйте оба репозитория в соседние каталоги. В корне buyer-portal-backend выполните команды ниже.
+
+```sh
+git clone https://github.com/1WFT1/buyer-portal-frontend.git ../buyer-portal-frontend
+docker compose up -d --build
+```
+
+[Кабинет](http://127.0.0.1:8080/) доступен на локальном порту 8080. Для другого расположения клиента укажите FRONTEND_PATH в файле .env. Для другого порта задайте WEB_PORT. Контейнер Nginx раздаёт сборку Angular и передаёт запросы /api внутреннему сервису ASP.NET Core. Для публикации на Linux направьте HTTPS-прокси домена на этот локальный порт.
+
+Профиль postgres резервирует отдельный контейнер базы для следующего этапа и требует POSTGRES_PASSWORD. Учебная версия читает JSON и PDF из образа API.
