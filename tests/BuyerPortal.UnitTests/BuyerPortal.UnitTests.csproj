@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuyerPortal.Domain\BuyerPortal.Domain.csproj" />
+    <ProjectReference Include="..\..\src\BuyerPortal.Application\BuyerPortal.Application.csproj" />
   </ItemGroup>
 
 </Project>
