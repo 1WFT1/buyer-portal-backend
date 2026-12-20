@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BuyerPortal.Application/BuyerPortal.Application.csproj" />
+    <ProjectReference Include="../BuyerPortal.Infrastructure/BuyerPortal.Infrastructure.csproj" />
+    <Content Include="../../Materials/*" Link="Materials/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

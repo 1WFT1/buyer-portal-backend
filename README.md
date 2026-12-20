@@ -1,6 +1,6 @@
 # Кабинет покупателя · Backend
 
-Текущий этап — доменная модель и модульные тесты. [Клиент Angular](https://github.com/1WFT1/buyer-portal-frontend) разрабатывается отдельно.
+Кабинет показывает заявку, предложения поставщиков и учебный PDF. [Клиент Angular](https://github.com/1WFT1/buyer-portal-frontend) разрабатывается отдельно.
 
 ## Учебная заявка № 853933
 
@@ -41,6 +41,25 @@ stateDiagram-v2
 git clone https://github.com/1WFT1/buyer-portal-backend.git
 cd buyer-portal-backend
 dotnet test BuyerPortal.sln
+dotnet run --project src/BuyerPortal.Api --no-launch-profile --urls http://127.0.0.1:5183
 ```
 
-Доменная библиотека использует только стандартную библиотеку .NET. Следующие слои по плану — Application для сценариев, Infrastructure для PostgreSQL и PDF, API для HTTP-запросов. Для проектирования, разработки и тестирования использован OpenAI Codex.
+Доменная библиотека использует только стандартную библиотеку .NET. Локальная версия работает с учебными файлами без авторизации. PostgreSQL запланирован для серверной версии. Для проектирования, разработки и тестирования использован OpenAI Codex.
+
+## Прикладные сценарии
+
+[GetOrder](src/BuyerPortal.Application/Orders/GetOrder.cs) возвращает реквизиты, позиции, этап обработки и данные счёта. В DTO цены выражены в рублях через decimal. [DownloadInvoice](src/BuyerPortal.Application/Invoices/DownloadInvoice.cs) запрашивает PDF по проверенной паре номеров заявки и счёта. Интерфейсы чтения определены в Application. [TrainingCatalog](src/BuyerPortal.Infrastructure/TrainingCatalog.cs) реализует их для учебных данных. [API](src/BuyerPortal.Api/Program.cs) связывает зависимости и формирует HTTP-ответы.
+
+- [Заявка](http://127.0.0.1:5183/api/orders/853933)
+- [PDF](http://127.0.0.1:5183/api/orders/853933/invoice)
+
+Оба маршрута поддерживают параметр `?scenario=Current`. Переключение создаёт отдельное представление заявки без записи в хранилище.
+
+| Сценарий | Обработка | Счёт |
+| --- | --- | --- |
+| Received | Заявка принята, все позиции ожидают подбора | Ещё не выставлен |
+| Current | Идёт подбор десятой позиции | Доступен для девяти товаров |
+| Ready | Для демонстрации десятая позиция отмечена как недоступная | Сумма за девять товаров зафиксирована |
+| Paid | Предложение готово | Оплата смоделирована |
+
+Счёт учебный. Состояние Paid показывает независимость оплаты от этапа обработки.
